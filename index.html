@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学生选课系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .student-info {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px 25px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+        }
+
+        .panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .panel h2 {
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .course-list {
+            display: grid;
+            gap: 15px;
+        }
+
+        .course-card {
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 20px;
+            transition: all 0.3s ease;
+            background: #fafafa;
+        }
+
+        .course-card:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.2);
+        }
+
+        .course-card.full {
+            border-color: #ff6b6b;
+            background: #fff5f5;
+        }
+
+        .course-card.enrolled {
+            border-color: #51cf66;
+            background: #f0fff4;
+        }
+
+        .course-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .course-code {
+            background: #667eea;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: bold;
+        }
+
+        .course-name {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #333;
+            flex: 1;
+            margin-left: 10px;
+        }
+
+        .course-meta {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .capacity-bar {
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .capacity-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #51cf66, #667eea);
+            transition: width 0.3s ease;
+        }
+
+        .capacity-fill.warning {
+            background: linear-gradient(90deg, #ffd43b, #ff6b6b);
+        }
+
+        .prerequisites {
+            background: #fff9db;
+            padding: 10px;
+            border-radius: 8px;
+            margin: 10px 0;
+            font-size: 0.9em;
+        }
+
+        .prerequisites.empty {
+            background: #e7f5ff;
+        }
+
+        .schedule {
+            font-size: 0.85em;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .course-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            font-size: 0.95em;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a5a);
+            color: white;
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .enrollment-cart {
+            position: sticky;
+            top: 20px;
+        }
+
+        .enrolled-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #51cf66;
+        }
+
+        .enrolled-item .name {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .enrolled-item .code {
+            font-size: 0.85em;
+            color: #666;
+        }
+
+        .waitlist-section {
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 2px solid #e0e0e0;
+        }
+
+        .waitlist-section h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .waitlist-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: #fff9db;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #ffd43b;
+        }
+
+        .waitlist-item .name {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .waitlist-item .code {
+            font-size: 0.85em;
+            color: #666;
+        }
+
+        .waitlist-item .position {
+            display: inline-block;
+            background: #ffd43b;
+            color: #5c3d00;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        .waitlist-badge {
+            display: inline-block;
+            background: #ffd43b;
+            color: #5c3d00;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: bold;
+            margin-left: 5px;
+        }
+
+        .course-card.waitlisted {
+            border-color: #ffd43b;
+            background: #fffbf0;
+        }
+
+        .transcript {
+            margin-top: 30px;
+        }
+
+        .transcript table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .transcript th,
+        .transcript td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .transcript th {
+            background: #f8f9fa;
+            font-weight: 600;
+        }
+
+        .grade-pass {
+            color: #51cf66;
+            font-weight: bold;
+        }
+
+        .prereq-visual {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .prereq-chain {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .prereq-node {
+            padding: 8px 16px;
+            background: #e7f5ff;
+            border-radius: 20px;
+            font-size: 0.9em;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .prereq-node.passed {
+            background: #d3f9d8;
+        }
+
+        .prereq-node.current {
+            background: #ffd8a8;
+            font-weight: bold;
+        }
+
+        .prereq-arrow {
+            color: #666;
+            font-size: 1.2em;
+        }
+
+        .message {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .message.show {
+            display: block;
+        }
+
+        .message.success {
+            background: #d3f9d8;
+            color: #2b8a3e;
+            border: 1px solid #8ce99a;
+        }
+
+        .message.error {
+            background: #ffe3e3;
+            color: #c92a2a;
+            border: 1px solid #ffa8a8;
+        }
+
+        .message.info {
+            background: #e7f5ff;
+            color: #1864ab;
+            border: 1px solid #74c0fc;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            background: #e9ecef;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+
+        .status-open {
+            background: #d3f9d8;
+            color: #2b8a3e;
+        }
+
+        .status-closed {
+            background: #ffe3e3;
+            color: #c92a2a;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎓 学生选课系统</h1>
+            <p>Student Course Enrollment System</p>
+        </header>
+
+        <div class="student-info">
+            <div>
+                <strong>当前学生：</strong>
+                <select id="studentSelect" onchange="loadStudentData()">
+                </select>
+            </div>
+            <div>
+                <span>选课窗口状态：</span>
+                <span id="windowStatus" class="status-badge">加载中...</span>
+            </div>
+        </div>
+
+        <div id="message" class="message"></div>
+
+        <div class="main-content">
+            <div class="panel">
+                <div class="tabs">
+                    <button class="tab active" onclick="switchTab('courses')">课程列表</button>
+                    <button class="tab" onclick="switchTab('transcript')">成绩单</button>
+                    <button class="tab" onclick="switchTab('prereq')">先修链查询</button>
+                </div>
+
+                <div id="courses-tab" class="tab-content active">
+                    <h2>📚 可选课程</h2>
+                    <div id="courseList" class="course-list"></div>
+                </div>
+
+                <div id="transcript-tab" class="tab-content">
+                    <h2>📝 成绩单</h2>
+                    <div class="transcript">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>课程代码</th>
+                                    <th>课程名称</th>
+                                    <th>成绩</th>
+                                    <th>状态</th>
+                                </tr>
+                            </thead>
+                            <tbody id="transcriptBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="prereq-tab" class="tab-content">
+                    <h2>🔗 先修链可视化</h2>
+                    <div style="margin-bottom: 20px;">
+                        <label>选择课程查看先修链：</label>
+                        <select id="prereqSelect" onchange="showPrerequisiteChain()" style="padding: 8px; border-radius: 8px; border: 1px solid #ddd;">
+                        </select>
+                    </div>
+                    <div id="prereqVisual" class="prereq-visual"></div>
+                </div>
+            </div>
+
+            <div class="panel enrollment-cart">
+                <h2>🛒 已选课程</h2>
+                <div id="enrollmentList"></div>
+                <div id="emptyCart" style="text-align: center; color: #999; padding: 40px 0;">
+                    暂无已选课程
+                </div>
+
+                <div class="waitlist-section">
+                    <h2>⏳ 候补课程</h2>
+                    <div id="waitlistList"></div>
+                    <div id="emptyWaitlist" style="text-align: center; color: #999; padding: 30px 0;">
+                        暂无候补课程
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api';
+        let currentStudent = 'S001';
+        let courses = [];
+        let transcript = null;
+        let waitlist = [];
+
+        async function init() {
+            await loadStudents();
+            await loadEnrollmentWindow();
+            await loadCourses();
+            await loadStudentData();
+        }
+
+        async function loadStudents() {
+            try {
+                const res = await fetch(`${API_BASE}/students`);
+                const students = await res.json();
+                const select = document.getElementById('studentSelect');
+                select.innerHTML = students.map(s => 
+                    `<option value="${s.student_id}">${s.name} (${s.student_id})</option>`
+                ).join('');
+            } catch (e) {
+                console.error('加载学生列表失败', e);
+            }
+        }
+
+        async function loadEnrollmentWindow() {
+            try {
+                const res = await fetch(`${API_BASE}/enrollment-window`);
+                const data = await res.json();
+                const badge = document.getElementById('windowStatus');
+                if (data.is_open) {
+                    badge.textContent = '选课中';
+                    badge.className = 'status-badge status-open';
+                } else {
+                    badge.textContent = '已关闭';
+                    badge.className = 'status-badge status-closed';
+                }
+            } catch (e) {
+                console.error('加载选课窗口失败', e);
+            }
+        }
+
+        async function loadCourses() {
+            try {
+                const res = await fetch(`${API_BASE}/courses?student_id=${currentStudent}`);
+                courses = await res.json();
+                renderCourseList();
+                renderPrereqSelect();
+            } catch (e) {
+                showMessage('加载课程列表失败', 'error');
+            }
+        }
+
+        async function loadStudentData() {
+            currentStudent = document.getElementById('studentSelect').value;
+            try {
+                const [transcriptRes, waitlistRes] = await Promise.all([
+                    fetch(`${API_BASE}/students/${currentStudent}/transcript`),
+                    fetch(`${API_BASE}/students/${currentStudent}/waitlist`)
+                ]);
+                transcript = await transcriptRes.json();
+                waitlist = await waitlistRes.json();
+                renderCourseList();
+                renderEnrollmentCart();
+                renderWaitlist();
+                renderTranscript();
+            } catch (e) {
+                showMessage('加载学生数据失败', 'error');
+            }
+        }
+
+        function renderCourseList() {
+            const container = document.getElementById('courseList');
+            const enrolledIds = transcript ? transcript.current_enrollments.map(e => e.course_id) : [];
+            const passedIds = transcript ? transcript.grades.filter(g => g.passed).map(g => g.course_id) : [];
+            const waitlistIds = waitlist ? waitlist.map(w => w.course_id) : [];
+
+            container.innerHTML = courses.map(course => {
+                const isEnrolled = enrolledIds.includes(course.course_id);
+                const isPassed = passedIds.includes(course.course_id);
+                const isFull = course.enrolled >= course.capacity;
+                const isOnWaitlist = course.is_on_waitlist;
+                const waitlistPosition = course.waitlist_position;
+                const capacityPercent = (course.enrolled / course.capacity) * 100;
+                const isWarning = capacityPercent > 80;
+
+                const hasPrereqs = course.prerequisites && course.prerequisites.length > 0;
+                const unmetPrereqs = hasPrereqs ? course.prerequisites.filter(p => !passedIds.includes(p)) : [];
+                const canEnroll = !isEnrolled && !isPassed && !isFull && unmetPrereqs.length === 0;
+                const canWaitlist = !isEnrolled && !isPassed && isFull && unmetPrereqs.length === 0 && !isOnWaitlist;
+
+                let cardClass = 'course-card';
+                if (isEnrolled) cardClass += ' enrolled';
+                else if (isOnWaitlist) cardClass += ' waitlisted';
+                else if (isFull) cardClass += ' full';
+
+                const prereqNames = course.prerequisites.map(p => {
+                    const c = courses.find(x => x.course_id === p);
+                    const passed = passedIds.includes(p);
+                    return `<span style="color: ${passed ? '#2b8a3e' : '#c92a2a'}">${c ? c.name : p}${passed ? ' ✓' : ' ✗'}</span>`;
+                }).join(', ');
+
+                return `
+                    <div class="${cardClass}">
+                        <div class="course-header">
+                            <span class="course-code">${course.code}</span>
+                            <span class="course-name">
+                                ${course.name}
+                                ${isOnWaitlist ? `<span class="waitlist-badge">候补第 ${waitlistPosition} 位</span>` : ''}
+                            </span>
+                        </div>
+                        <div class="course-meta">
+                            <span class="meta-item">👥 ${course.enrolled}/${course.capacity} 人</span>
+                            <span class="meta-item">剩余: <strong>${course.remaining}</strong> 名额</span>
+                            ${course.waitlist_count > 0 ? `<span class="meta-item">⏳ 候补: ${course.waitlist_count} 人</span>` : ''}
+                        </div>
+                        <div class="capacity-bar">
+                            <div class="capacity-fill ${isWarning ? 'warning' : ''}" style="width: ${capacityPercent}%"></div>
+                        </div>
+                        ${hasPrereqs ? `
+                            <div class="prerequisites ${unmetPrereqs.length === 0 ? 'empty' : ''}">
+                                <strong>先修要求：</strong>${prereqNames}
+                            </div>
+                        ` : ''}
+                        ${course.schedule ? `
+                            <div class="schedule">📅 ${course.schedule.day} ${course.schedule.start}-${course.schedule.end}</div>
+                        ` : ''}
+                        <div class="course-actions">
+                            ${isPassed ? `
+                                <button class="btn" disabled>已修完 ✓</button>
+                            ` : isEnrolled ? `
+                                <button class="btn btn-danger" onclick="dropCourse('${course.course_id}')">退选</button>
+                            ` : isOnWaitlist ? `
+                                <button class="btn" onclick="removeWaitlist('${course.course_id}')">取消候补</button>
+                            ` : isFull ? `
+                                <button class="btn btn-primary" onclick="joinWaitlist('${course.course_id}')" ${!canWaitlist ? 'disabled' : ''}>
+                                    ${unmetPrereqs.length > 0 ? '先修未满足' : '加入候补'}
+                                </button>
+                            ` : `
+                                <button class="btn btn-primary" onclick="enrollCourse('${course.course_id}')" ${!canEnroll ? 'disabled' : ''}>
+                                    ${unmetPrereqs.length > 0 ? '先修未满足' : '选课'}
+                                </button>
+                            `}
+                            <button class="btn" onclick="showCoursePrereq('${course.course_id}')">查看先修链</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderEnrollmentCart() {
+            const container = document.getElementById('enrollmentList');
+            const emptyCart = document.getElementById('emptyCart');
+            
+            if (!transcript || transcript.current_enrollments.length === 0) {
+                container.innerHTML = '';
+                emptyCart.style.display = 'block';
+                return;
+            }
+
+            emptyCart.style.display = 'none';
+            container.innerHTML = transcript.current_enrollments.map(e => `
+                <div class="enrolled-item">
+                    <div>
+                        <div class="name">${e.course_name}</div>
+                        <div class="code">${e.course_id}</div>
+                        ${e.schedule ? `<div class="code">${e.schedule.day} ${e.schedule.start}-${e.schedule.end}</div>` : ''}
+                    </div>
+                    <button class="btn btn-danger" onclick="dropCourse('${e.course_id}')" style="padding: 6px 12px; font-size: 0.85em;">退选</button>
+                </div>
+            `).join('');
+        }
+
+        function renderWaitlist() {
+            const container = document.getElementById('waitlistList');
+            const emptyWaitlist = document.getElementById('emptyWaitlist');
+            
+            if (!waitlist || waitlist.length === 0) {
+                container.innerHTML = '';
+                emptyWaitlist.style.display = 'block';
+                return;
+            }
+
+            emptyWaitlist.style.display = 'none';
+            container.innerHTML = waitlist.map(w => `
+                <div class="waitlist-item">
+                    <div>
+                        <div class="name">${w.course_name}</div>
+                        <div class="code">${w.course_id}</div>
+                        ${w.schedule ? `<div class="code">${w.schedule.day} ${w.schedule.start}-${w.schedule.end}</div>` : ''}
+                        <div class="position">候补第 ${w.position} 位</div>
+                    </div>
+                    <button class="btn btn-danger" onclick="removeWaitlist('${w.course_id}')" style="padding: 6px 12px; font-size: 0.85em;">取消候补</button>
+                </div>
+            `).join('');
+        }
+
+        function renderTranscript() {
+            const tbody = document.getElementById('transcriptBody');
+            if (!transcript || transcript.grades.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: #999;">暂无成绩记录</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = transcript.grades.map(g => `
+                <tr>
+                    <td>${g.course_id}</td>
+                    <td>${g.course_name}</td>
+                    <td style="font-weight: bold;">${g.grade}</td>
+                    <td><span class="grade-pass">${g.passed ? '通过 ✓' : '未通过'}</span></td>
+                </tr>
+            `).join('');
+        }
+
+        function renderPrereqSelect() {
+            const select = document.getElementById('prereqSelect');
+            select.innerHTML = courses.map(c => 
+                `<option value="${c.course_id}">${c.code} - ${c.name}</option>`
+            ).join('');
+        }
+
+        async function showPrerequisiteChain() {
+            const courseId = document.getElementById('prereqSelect').value;
+            await showCoursePrereq(courseId);
+        }
+
+        async function showCoursePrereq(courseId) {
+            switchTab('prereq');
+            document.getElementById('prereqSelect').value = courseId;
+
+            try {
+                const res = await fetch(`${API_BASE}/courses/${courseId}/prerequisite-chain`);
+                const data = await res.json();
+                const passedIds = transcript ? transcript.grades.filter(g => g.passed).map(g => g.course_id) : [];
+
+                const container = document.getElementById('prereqVisual');
+                container.innerHTML = `
+                    <h3 style="margin-bottom: 15px;">先修链：${data.chain.map(c => c.name).join(' → ')}</h3>
+                    <div class="prereq-chain">
+                        ${data.chain.map((c, i) => {
+                            let nodeClass = 'prereq-node';
+                            if (c.course_id === courseId) nodeClass += ' current';
+                            else if (passedIds.includes(c.course_id)) nodeClass += ' passed';
+                            
+                            return `
+                                <div class="${nodeClass}">
+                                    ${c.course_id}
+                                    ${passedIds.includes(c.course_id) ? '✓' : ''}
+                                </div>
+                                ${i < data.chain.length - 1 ? '<span class="prereq-arrow">→</span>' : ''}
+                            `;
+                        }).join('')}
+                    </div>
+                    <p style="margin-top: 15px; font-size: 0.9em; color: #666;">
+                        <span style="background: #d3f9d8; padding: 2px 8px; border-radius: 4px;">绿色</span> 已通过 &nbsp;
+                        <span style="background: #ffd8a8; padding: 2px 8px; border-radius: 4px;">橙色</span> 当前课程
+                    </p>
+                `;
+            } catch (e) {
+                showMessage('加载先修链失败', 'error');
+            }
+        }
+
+        async function enrollCourse(courseId) {
+            try {
+                const res = await fetch(`${API_BASE}/students/${currentStudent}/enroll`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ course_id: courseId })
+                });
+
+                const data = await res.json();
+
+                if (res.ok) {
+                    showMessage(data.message, 'success');
+                    await loadCourses();
+                    await loadStudentData();
+                } else {
+                    if (data.waitlist) {
+                        showMessage(data.error + '，可点击「加入候补」按钮加入候补队列', 'info');
+                    } else {
+                        showMessage(data.error, 'error');
+                    }
+                }
+            } catch (e) {
+                showMessage('选课失败', 'error');
+            }
+        }
+
+        async function joinWaitlist(courseId) {
+            try {
+                const res = await fetch(`${API_BASE}/students/${currentStudent}/waitlist`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ course_id: courseId })
+                });
+
+                const data = await res.json();
+
+                if (res.ok) {
+                    showMessage(data.message, 'success');
+                    await loadCourses();
+                    await loadStudentData();
+                } else {
+                    showMessage(data.error, 'error');
+                }
+            } catch (e) {
+                showMessage('加入候补失败', 'error');
+            }
+        }
+
+        async function removeWaitlist(courseId) {
+            try {
+                const res = await fetch(`${API_BASE}/students/${currentStudent}/waitlist/remove`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ course_id: courseId })
+                });
+
+                const data = await res.json();
+
+                if (res.ok) {
+                    showMessage(data.message, 'success');
+                    await loadCourses();
+                    await loadStudentData();
+                } else {
+                    showMessage(data.error, 'error');
+                }
+            } catch (e) {
+                showMessage('取消候补失败', 'error');
+            }
+        }
+
+        async function dropCourse(courseId) {
+            try {
+                const res = await fetch(`${API_BASE}/students/${currentStudent}/drop`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ course_id: courseId })
+                });
+
+                const data = await res.json();
+
+                if (res.ok) {
+                    showMessage(data.message, 'success');
+                    await loadCourses();
+                    await loadStudentData();
+                } else {
+                    showMessage(data.error, 'error');
+                }
+            } catch (e) {
+                showMessage('退课失败', 'error');
+            }
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(`${tabName}-tab`).classList.add('active');
+        }
+
+        function showMessage(text, type) {
+            const msg = document.getElementById('message');
+            msg.textContent = text;
+            msg.className = `message show ${type}`;
+            setTimeout(() => {
+                msg.classList.remove('show');
+            }, 3000);
+        }
+
+        init();
+    </script>
+</body>
+</html>
